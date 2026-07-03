@@ -1,3 +1,59 @@
+select_route_table() {
+
+    echo "[INFO] Fetching Route Tables..."
+    echo ""
+
+    mapfile -t ROUTE_TABLES < <(
+        aws ec2 describe-route-tables \
+            --region "$AWS_REGION" \
+            --query "RouteTables[].RouteTableId" \
+            --output text | tr '\t' '\n'
+    )
+
+    if [ ${#ROUTE_TABLES[@]} -eq 0 ]; then
+        echo "[INFO] No Route Tables found."
+        return 1
+    fi
+
+    echo "================================="
+    echo "     AVAILABLE ROUTE TABLES"
+    echo "================================="
+    echo ""
+
+    for i in "${!ROUTE_TABLES[@]}"
+    do
+        RT_ID="${ROUTE_TABLES[$i]}"
+
+        NAME=$(
+            aws ec2 describe-tags \
+                --region "$AWS_REGION" \
+                --filters \
+                    Name=resource-id,Values="$RT_ID" \
+                    Name=key,Values=Name \
+                --query "Tags[0].Value" \
+                --output text
+        )
+
+        [ "$NAME" = "None" ] && NAME="-"
+
+        echo "$((i+1))). $NAME ($RT_ID)"
+    done
+
+    echo ""
+    read -r -p "Choose Route Table: " CHOICE
+
+    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
+       [ "$CHOICE" -lt 1 ] ||
+       [ "$CHOICE" -gt "${#ROUTE_TABLES[@]}" ]; then
+        echo "[ERROR] Invalid selection."
+        return 1
+    fi
+
+    SELECTED_RT="${ROUTE_TABLES[$((CHOICE-1))]}"
+
+    return 0
+}
+
 create_route_table() {
 
     clear
@@ -207,56 +263,7 @@ associate_route_table() {
     echo "control network routing."
     echo ""
 
-    echo "[INFO] Fetching Route Tables..."
-    echo ""
-
-    mapfile -t ROUTE_TABLES < <(
-        aws ec2 describe-route-tables \
-            --region "$AWS_REGION" \
-            --query "RouteTables[].RouteTableId" \
-            --output text | tr '\t' '\n'
-    )
-
-    if [ ${#ROUTE_TABLES[@]} -eq 0 ]; then
-        echo "[INFO] No Route Tables found."
-        return
-    fi
-
-    echo "================================="
-    echo "     AVAILABLE ROUTE TABLES"
-    echo "================================="
-    echo ""
-
-    for i in "${!ROUTE_TABLES[@]}"
-    do
-        RT_ID="${ROUTE_TABLES[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$RT_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
-
-        [ "$NAME" = "None" ] && NAME="-"
-
-        echo "$((i+1))). $NAME ($RT_ID)"
-    done
-
-    echo ""
-    read -r -p "Choose Route Table: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#ROUTE_TABLES[@]}" ]; then
-        echo "[ERROR] Invalid selection."
-        return
-    fi
-
-    SELECTED_RT="${ROUTE_TABLES[$((CHOICE-1))]}"
+    select_route_table || return
 
     echo ""
     echo "[INFO] Selected Route Table : $SELECTED_RT"
@@ -472,56 +479,7 @@ add_route() {
     echo "through an Internet Gateway."
     echo ""
 
-    echo "[INFO] Fetching Route Tables..."
-    echo ""
-
-    mapfile -t ROUTE_TABLES < <(
-        aws ec2 describe-route-tables \
-            --region "$AWS_REGION" \
-            --query "RouteTables[].RouteTableId" \
-            --output text | tr '\t' '\n'
-    )
-
-    if [ ${#ROUTE_TABLES[@]} -eq 0 ]; then
-        echo "[INFO] No Route Tables found."
-        return
-    fi
-
-    echo "================================="
-    echo "     AVAILABLE ROUTE TABLES"
-    echo "================================="
-    echo ""
-
-    for i in "${!ROUTE_TABLES[@]}"
-    do
-        RT_ID="${ROUTE_TABLES[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$RT_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
-
-        [ "$NAME" = "None" ] && NAME="-"
-
-        echo "$((i+1))). $NAME ($RT_ID)"
-    done
-
-    echo ""
-    read -r -p "Choose Route Table: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#ROUTE_TABLES[@]}" ]; then
-        echo "[ERROR] Invalid selection."
-        return
-    fi
-
-    SELECTED_RT="${ROUTE_TABLES[$((CHOICE-1))]}"
+    select_route_table || return
 
     echo ""
     echo "[INFO] Fetching Internet Gateways..."

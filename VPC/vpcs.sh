@@ -1,3 +1,61 @@
+select_vpc() {
+
+    mapfile -t VPCS < <(
+        aws ec2 describe-vpcs \
+            --region "$AWS_REGION" \
+            --query "Vpcs[].VpcId" \
+            --output text | tr '\t' '\n'
+    )
+
+    echo ""
+    echo "================================="
+    echo "        AVAILABLE VPCS"
+    echo "================================="
+    echo ""
+
+    if [ ${#VPCS[@]} -eq 0 ]; then
+        echo "[INFO] No VPCs found."
+        return 1
+    fi
+
+    for i in "${!VPCS[@]}"
+    do
+        VPC_ID="${VPCS[$i]}"
+
+        NAME=$(
+            aws ec2 describe-tags \
+                --region "$AWS_REGION" \
+                --filters \
+                    Name=resource-id,Values="$VPC_ID" \
+                    Name=key,Values=Name \
+                --query "Tags[0].Value" \
+                --output text
+        )
+
+        [ "$NAME" = "None" ] && NAME="-"
+
+        echo "$((i+1))). $NAME ($VPC_ID)"
+    done
+
+    echo ""
+    read -r -p "Choose VPC: " CHOICE
+
+    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
+       [ "$CHOICE" -lt 1 ] ||
+       [ "$CHOICE" -gt "${#VPCS[@]}" ]; then
+        echo "[ERROR] Invalid selection."
+        return 1
+    fi
+
+    SELECTED_VPC="${VPCS[$((CHOICE-1))]}"
+
+    echo ""
+    echo "[INFO] Selected: $SELECTED_VPC"
+    echo ""
+
+    return 0
+}
+
 create_vpc() {
 
     clear
@@ -137,58 +195,7 @@ list_vpcs() {
 
 delete_vpc() {
 
-    mapfile -t VPCS < <(
-        aws ec2 describe-vpcs \
-            --region "$AWS_REGION" \
-            --query "Vpcs[].VpcId" \
-            --output text | tr '\t' '\n'
-    )
-
-    echo ""
-    echo "================================="
-    echo "        AVAILABLE VPCS"
-    echo "================================="
-    echo ""
-
-    if [ ${#VPCS[@]} -eq 0 ]; then
-        echo "[INFO] No VPCs found."
-        return
-    fi
-
-    for i in "${!VPCS[@]}"
-    do
-        VPC_ID="${VPCS[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$VPC_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
-
-        [ "$NAME" = "None" ] && NAME="-"
-
-        echo "$((i+1))). $NAME ($VPC_ID)"
-    done
-
-    echo ""
-    read -r -p "Choose VPC: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#VPCS[@]}" ]; then
-        echo "[ERROR] Invalid selection."
-        return
-    fi
-
-    SELECTED_VPC="${VPCS[$((CHOICE-1))]}"
-
-    echo ""
-    echo "[INFO] Selected: $SELECTED_VPC"
-    echo ""
+    select_vpc || return
 
     read -r -p "Type DELETE to confirm: " CONFIRM
 
