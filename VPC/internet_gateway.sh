@@ -76,8 +76,8 @@ list_internet_gateways() {
     mapfile -t GATEWAYS < <(
         aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
-            --query "InternetGateways[].InternetGatewayId" \
-            --output text | tr '\t' '\n'
+            --query "InternetGateways[].[InternetGatewayId,Attachments[0].VpcId,Tags[?Key=='Name']|[0].Value]" \
+            --output text
     )
 
     echo ""
@@ -93,27 +93,9 @@ list_internet_gateways() {
 
     for i in "${!GATEWAYS[@]}"
     do
-        GATEWAY_ID="${GATEWAYS[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$GATEWAY_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
+        IFS=$'\t' read -r GATEWAY_ID VPC_ID NAME <<< "${GATEWAYS[$i]}"
 
         [ "$NAME" = "None" ] && NAME="-"
-
-        VPC_ID=$(
-            aws ec2 describe-internet-gateways \
-                --region "$AWS_REGION" \
-                --internet-gateway-ids "$GATEWAY_ID" \
-                --query "InternetGateways[0].Attachments[0].VpcId" \
-                --output text
-        )
 
         [ "$VPC_ID" = "None" ] && VPC_ID="Not Attached"
 

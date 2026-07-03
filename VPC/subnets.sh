@@ -165,8 +165,8 @@ list_subnets() {
     mapfile -t SUBNETS < <(
         aws ec2 describe-subnets \
             --region "$AWS_REGION" \
-            --query "Subnets[].SubnetId" \
-            --output text | tr '\t' '\n'
+            --query "Subnets[].[SubnetId,VpcId,CidrBlock,AvailabilityZone,Tags[?Key=='Name']|[0].Value]" \
+            --output text
     )
 
     echo ""
@@ -182,43 +182,9 @@ list_subnets() {
 
     for i in "${!SUBNETS[@]}"
     do
-        SUBNET_ID="${SUBNETS[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$SUBNET_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
+        IFS=$'\t' read -r SUBNET_ID VPC_ID CIDR AZ NAME <<< "${SUBNETS[$i]}"
 
         [ "$NAME" = "None" ] && NAME="-"
-
-        CIDR=$(
-            aws ec2 describe-subnets \
-                --region "$AWS_REGION" \
-                --subnet-ids "$SUBNET_ID" \
-                --query "Subnets[0].CidrBlock" \
-                --output text
-        )
-
-        AZ=$(
-            aws ec2 describe-subnets \
-                --region "$AWS_REGION" \
-                --subnet-ids "$SUBNET_ID" \
-                --query "Subnets[0].AvailabilityZone" \
-                --output text
-        )
-
-        VPC_ID=$(
-            aws ec2 describe-subnets \
-                --region "$AWS_REGION" \
-                --subnet-ids "$SUBNET_ID" \
-                --query "Subnets[0].VpcId" \
-                --output text
-        )
 
         echo "$((i+1))). $NAME"
         echo "    ID      : $SUBNET_ID"

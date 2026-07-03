@@ -160,8 +160,8 @@ list_route_tables() {
     mapfile -t ROUTE_TABLES < <(
         aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
-            --query "RouteTables[].RouteTableId" \
-            --output text | tr '\t' '\n'
+            --query "RouteTables[].[RouteTableId,VpcId,length(Routes),Associations[0].Main,Tags[?Key=='Name']|[0].Value]" \
+            --output text
     )
 
     echo ""
@@ -177,43 +177,9 @@ list_route_tables() {
 
     for i in "${!ROUTE_TABLES[@]}"
     do
-        ROUTE_TABLE_ID="${ROUTE_TABLES[$i]}"
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$ROUTE_TABLE_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
+        IFS=$'\t' read -r ROUTE_TABLE_ID VPC_ID ROUTE_COUNT MAIN NAME <<< "${ROUTE_TABLES[$i]}"
 
         [ "$NAME" = "None" ] && NAME="-"
-
-        VPC_ID=$(
-            aws ec2 describe-route-tables \
-                --region "$AWS_REGION" \
-                --route-table-ids "$ROUTE_TABLE_ID" \
-                --query "RouteTables[0].VpcId" \
-                --output text
-        )
-
-        ROUTE_COUNT=$(
-            aws ec2 describe-route-tables \
-                --region "$AWS_REGION" \
-                --route-table-ids "$ROUTE_TABLE_ID" \
-                --query "length(RouteTables[0].Routes)" \
-                --output text
-        )
-
-        MAIN=$(
-            aws ec2 describe-route-tables \
-                --region "$AWS_REGION" \
-                --route-table-ids "$ROUTE_TABLE_ID" \
-                --query "RouteTables[0].Associations[0].Main" \
-                --output text
-        )
 
         [ "$MAIN" = "None" ] && MAIN="False"
 
