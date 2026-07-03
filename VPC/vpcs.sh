@@ -104,8 +104,8 @@ list_vpcs() {
     mapfile -t VPCS < <(
         aws ec2 describe-vpcs \
             --region "$AWS_REGION" \
-            --query "Vpcs[].VpcId" \
-            --output text | tr '\t' '\n'
+            --query "Vpcs[].[VpcId,CidrBlock,IsDefault,Tags[?Key=='Name']|[0].Value]" \
+            --output text
     )
 
     echo ""
@@ -121,33 +121,7 @@ list_vpcs() {
 
     for i in "${!VPCS[@]}"
     do
-        VPC_ID="${VPCS[$i]}"
-
-        CIDR=$(
-            aws ec2 describe-vpcs \
-                --region "$AWS_REGION" \
-                --vpc-ids "$VPC_ID" \
-                --query "Vpcs[0].CidrBlock" \
-                --output text
-        )
-
-        DEFAULT=$(
-            aws ec2 describe-vpcs \
-                --region "$AWS_REGION" \
-                --vpc-ids "$VPC_ID" \
-                --query "Vpcs[0].IsDefault" \
-                --output text
-        )
-
-        NAME=$(
-            aws ec2 describe-tags \
-                --region "$AWS_REGION" \
-                --filters \
-                    Name=resource-id,Values="$VPC_ID" \
-                    Name=key,Values=Name \
-                --query "Tags[0].Value" \
-                --output text
-        )
+        IFS=$'\t' read -r VPC_ID CIDR DEFAULT NAME <<< "${VPCS[$i]}"
 
         [ "$NAME" = "None" ] && NAME="-"
 
