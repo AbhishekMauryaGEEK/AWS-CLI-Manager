@@ -1,7 +1,7 @@
 select_vpc() {
 
     mapfile -t VPCS < <(
-        aws ec2 describe-vpcs \
+        run_aws ec2 describe-vpcs \
             --region "$AWS_REGION" \
             --query "Vpcs[].VpcId" \
             --output text | tr '\t' '\n'
@@ -23,7 +23,7 @@ select_vpc() {
         VPC_ID="${VPCS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$VPC_ID" \
@@ -98,7 +98,7 @@ create_vpc() {
     echo "[INFO] Creating VPC..."
 
     VPC_ID=$(
-        aws ec2 create-vpc \
+        run_aws ec2 create-vpc \
             --region "$AWS_REGION" \
             --cidr-block "$CIDR_BLOCK" \
             --query "Vpc.VpcId" \
@@ -115,7 +115,7 @@ create_vpc() {
     echo ""
     echo "[INFO] Enabling DNS Support..."
 
-    aws ec2 modify-vpc-attribute \
+    run_aws ec2 modify-vpc-attribute \
         --region "$AWS_REGION" \
         --vpc-id "$VPC_ID" \
         --enable-dns-support '{"Value":true}' \
@@ -126,7 +126,7 @@ create_vpc() {
     echo ""
     echo "[INFO] Enabling DNS Hostnames..."
 
-    aws ec2 modify-vpc-attribute \
+    run_aws ec2 modify-vpc-attribute \
         --region "$AWS_REGION" \
         --vpc-id "$VPC_ID" \
         --enable-dns-hostnames '{"Value":true}' \
@@ -137,7 +137,7 @@ create_vpc() {
     echo ""
     echo "[INFO] Adding Name tag..."
 
-    aws ec2 create-tags \
+    run_aws ec2 create-tags \
         --region "$AWS_REGION" \
         --resources "$VPC_ID" \
         --tags Key=Name,Value="$VPC_NAME" \
@@ -160,7 +160,7 @@ create_vpc() {
 list_vpcs() {
 
     mapfile -t VPCS < <(
-        aws ec2 describe-vpcs \
+        run_aws ec2 describe-vpcs \
             --region "$AWS_REGION" \
             --query "Vpcs[].[VpcId,CidrBlock,IsDefault,Tags[?Key=='Name']|[0].Value]" \
             --output text
@@ -207,7 +207,7 @@ delete_vpc() {
     echo ""
     echo "[INFO] Deleting VPC..."
 
-    if ! aws ec2 delete-vpc \
+    if ! run_aws ec2 delete-vpc \
         --region "$AWS_REGION" \
         --vpc-id "$SELECTED_VPC" \
         >/dev/null 2>&1

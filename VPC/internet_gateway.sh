@@ -33,7 +33,7 @@ create_internet_gateway() {
     echo "[INFO] Creating Internet Gateway..."
 
     GATEWAY_ID=$(
-        aws ec2 create-internet-gateway \
+        run_aws ec2 create-internet-gateway \
             --region "$AWS_REGION" \
             --query "InternetGateway.InternetGatewayId" \
             --output text
@@ -49,7 +49,7 @@ create_internet_gateway() {
     echo ""
     echo "[INFO] Creating Name Tag..."
 
-    aws ec2 create-tags \
+    run_aws ec2 create-tags \
         --region "$AWS_REGION" \
         --resources "$GATEWAY_ID" \
         --tags Key=Name,Value="$GATEWAY_NAME" \
@@ -74,7 +74,7 @@ list_internet_gateways() {
     echo ""
 
     mapfile -t GATEWAYS < <(
-        aws ec2 describe-internet-gateways \
+        run_aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
             --query "InternetGateways[].[InternetGatewayId,Attachments[0].VpcId,Tags[?Key=='Name']|[0].Value]" \
             --output text
@@ -111,7 +111,7 @@ list_internet_gateways() {
 attach_internet_gateway() {
 
    mapfile -t GATEWAYS < <(
-       aws ec2 describe-internet-gateways \
+       run_aws ec2 describe-internet-gateways \
          --region "$AWS_REGION" \
          --query "InternetGateways[].InternetGatewayId" \
          --output text | tr '\t' '\n'
@@ -147,7 +147,7 @@ attach_internet_gateway() {
     echo ""
 
     mapfile -t VPCS < <(
-        aws ec2 describe-vpcs \
+        run_aws ec2 describe-vpcs \
             --region "$AWS_REGION" \
             --query "Vpcs[].VpcId" \
             --output text | tr '\t' '\n'
@@ -189,7 +189,7 @@ attach_internet_gateway() {
     echo ""
     echo "[INFO] Attaching Internet Gateway..."
 
-    if ! aws ec2 attach-internet-gateway \
+    if ! run_aws ec2 attach-internet-gateway \
         --region "$AWS_REGION" \
         --internet-gateway-id "$SELECTED_GATEWAY" \
         --vpc-id "$SELECTED_VPC"
@@ -205,7 +205,7 @@ attach_internet_gateway() {
 detach_internet_gateway() {
 
    mapfile -t GATEWAYS < <(
-      aws ec2 describe-internet-gateways \
+      run_aws ec2 describe-internet-gateways \
          --region "$AWS_REGION" \
          --query "InternetGateways[].InternetGatewayId" \
          --output text | tr '\t' '\n'
@@ -226,7 +226,7 @@ detach_internet_gateway() {
         GATEWAY="${GATEWAYS[$i]}"
 
         VPC_ID=$(
-            aws ec2 describe-internet-gateways \
+            run_aws ec2 describe-internet-gateways \
                 --region "$AWS_REGION" \
                 --internet-gateway-ids "$GATEWAY" \
                 --query "InternetGateways[0].Attachments[0].VpcId" \
@@ -250,7 +250,7 @@ detach_internet_gateway() {
     SELECTED_GATEWAY="${GATEWAYS[$((CHOICE-1))]}"
 
     VPC_ID=$(
-        aws ec2 describe-internet-gateways \
+        run_aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
             --internet-gateway-ids "$SELECTED_GATEWAY" \
             --query "InternetGateways[0].Attachments[0].VpcId" \
@@ -265,7 +265,7 @@ detach_internet_gateway() {
     echo ""
     echo "[INFO] Detaching Internet Gateway..."
 
-    if ! aws ec2 detach-internet-gateway \
+    if ! run_aws ec2 detach-internet-gateway \
         --region "$AWS_REGION" \
         --internet-gateway-id "$SELECTED_GATEWAY" \
         --vpc-id "$VPC_ID"
@@ -281,7 +281,7 @@ detach_internet_gateway() {
 delete_internet_gateway() {
 
     mapfile -t GATEWAYS < <(
-        aws ec2 describe-internet-gateways \
+        run_aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
             --query "InternetGateways[].InternetGatewayId" \
             --output text | tr '\t' '\n'
@@ -303,7 +303,7 @@ delete_internet_gateway() {
         GATEWAY_ID="${GATEWAYS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$GATEWAY_ID" \
@@ -315,7 +315,7 @@ delete_internet_gateway() {
         [ "$NAME" = "None" ] && NAME="-"
 
         VPC_ID=$(
-            aws ec2 describe-internet-gateways \
+            run_aws ec2 describe-internet-gateways \
                 --region "$AWS_REGION" \
                 --internet-gateway-ids "$GATEWAY_ID" \
                 --query "InternetGateways[0].Attachments[0].VpcId" \
@@ -342,7 +342,7 @@ delete_internet_gateway() {
     SELECTED_GATEWAY="${GATEWAYS[$((CHOICE-1))]}"
 
     ATTACHED_VPC=$(
-        aws ec2 describe-internet-gateways \
+        run_aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
             --internet-gateway-ids "$SELECTED_GATEWAY" \
             --query "InternetGateways[0].Attachments[0].VpcId" \
@@ -369,7 +369,7 @@ delete_internet_gateway() {
     echo ""
     echo "[INFO] Deleting Internet Gateway..."
 
-    if ! aws ec2 delete-internet-gateway \
+    if ! run_aws ec2 delete-internet-gateway \
         --region "$AWS_REGION" \
         --internet-gateway-id "$SELECTED_GATEWAY" \
         >/dev/null 2>&1

@@ -65,7 +65,7 @@ create_subnet() {
     echo "[INFO] Creating Subnet..."
 
     SUBNET_ID=$(
-        aws ec2 create-subnet \
+        run_aws ec2 create-subnet \
             --region "$AWS_REGION" \
             --vpc-id "$SELECTED_VPC" \
             --cidr-block "$CIDR_BLOCK" \
@@ -84,7 +84,7 @@ create_subnet() {
     echo ""
     echo "[INFO] Creating Name Tag..."
 
-    aws ec2 create-tags \
+    run_aws ec2 create-tags \
         --region "$AWS_REGION" \
         --resources "$SUBNET_ID" \
         --tags Key=Name,Value="$SUBNET_NAME" \
@@ -112,7 +112,7 @@ list_subnets() {
     echo ""
 
     mapfile -t SUBNETS < <(
-        aws ec2 describe-subnets \
+        run_aws ec2 describe-subnets \
             --region "$AWS_REGION" \
             --query "Subnets[].[SubnetId,VpcId,CidrBlock,AvailabilityZone,Tags[?Key=='Name']|[0].Value]" \
             --output text
@@ -149,7 +149,7 @@ list_subnets() {
 delete_subnet() {
 
     mapfile -t SUBNETS < <(
-        aws ec2 describe-subnets \
+        run_aws ec2 describe-subnets \
             --region "$AWS_REGION" \
             --query "Subnets[].SubnetId" \
             --output text | tr '\t' '\n'
@@ -171,7 +171,7 @@ delete_subnet() {
         SUBNET_ID="${SUBNETS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$SUBNET_ID" \
@@ -211,7 +211,7 @@ delete_subnet() {
     echo ""
     echo "[INFO] Deleting Subnet..."
 
-    if ! aws ec2 delete-subnet \
+    if ! run_aws ec2 delete-subnet \
         --region "$AWS_REGION" \
         --subnet-id "$SELECTED_SUBNET" \
         >/dev/null 2>&1
