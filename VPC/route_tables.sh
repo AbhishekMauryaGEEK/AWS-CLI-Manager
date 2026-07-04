@@ -4,7 +4,7 @@ select_route_table() {
     echo ""
 
     mapfile -t ROUTE_TABLES < <(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --query "RouteTables[].RouteTableId" \
             --output text | tr '\t' '\n'
@@ -25,7 +25,7 @@ select_route_table() {
         RT_ID="${ROUTE_TABLES[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$RT_ID" \
@@ -74,7 +74,7 @@ create_route_table() {
     echo ""
 
     mapfile -t VPCS < <(
-        aws ec2 describe-vpcs \
+        run_aws ec2 describe-vpcs \
             --region "$AWS_REGION" \
             --query "Vpcs[].VpcId" \
             --output text | tr '\t' '\n'
@@ -95,7 +95,7 @@ create_route_table() {
         VPC_ID="${VPCS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$VPC_ID" \
@@ -149,7 +149,7 @@ create_route_table() {
     echo ""
 
     ROUTE_TABLE_ID=$(
-        aws ec2 create-route-table \
+        run_aws ec2 create-route-table \
             --region "$AWS_REGION" \
             --vpc-id "$SELECTED_VPC" \
             --query "RouteTable.RouteTableId" \
@@ -167,7 +167,7 @@ create_route_table() {
     echo ""
     echo "[INFO] Applying Name tag..."
 
-    aws ec2 create-tags \
+    run_aws ec2 create-tags \
         --region "$AWS_REGION" \
         --resources "$ROUTE_TABLE_ID" \
         --tags Key=Name,Value="$ROUTE_TABLE_NAME" \
@@ -183,7 +183,7 @@ create_route_table() {
     echo ""
     echo "[INFO] Verifying Route Table..."
 
-    aws ec2 describe-route-tables \
+    run_aws ec2 describe-route-tables \
         --region "$AWS_REGION" \
         --route-table-ids "$ROUTE_TABLE_ID" \
         >/dev/null
@@ -214,7 +214,7 @@ list_route_tables() {
     echo ""
 
     mapfile -t ROUTE_TABLES < <(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --query "RouteTables[].[RouteTableId,VpcId,length(Routes),Associations[0].Main,Tags[?Key=='Name']|[0].Value]" \
             --output text
@@ -273,7 +273,7 @@ associate_route_table() {
     echo ""
 
     mapfile -t SUBNETS < <(
-        aws ec2 describe-subnets \
+        run_aws ec2 describe-subnets \
             --region "$AWS_REGION" \
             --query "Subnets[].SubnetId" \
             --output text | tr '\t' '\n'
@@ -294,7 +294,7 @@ associate_route_table() {
         SUBNET_ID="${SUBNETS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$SUBNET_ID" \
@@ -336,7 +336,7 @@ associate_route_table() {
     echo "[INFO] Associating Route Table..."
 
     ASSOCIATION_ID=$(
-        aws ec2 associate-route-table \
+        run_aws ec2 associate-route-table \
             --region "$AWS_REGION" \
             --route-table-id "$SELECTED_RT" \
             --subnet-id "$SELECTED_SUBNET" \
@@ -379,7 +379,7 @@ disassociate_route_table() {
     echo ""
 
     mapfile -t ASSOCIATIONS < <(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --query "RouteTables[].Associations[?Main==\`false\`].RouteTableAssociationId" \
             --output text | tr '\t' '\n'
@@ -400,14 +400,14 @@ disassociate_route_table() {
         ASSOC_ID="${ASSOCIATIONS[$i]}"
 
         ROUTE_TABLE_ID=$(
-            aws ec2 describe-route-tables \
+            run_aws ec2 describe-route-tables \
                 --region "$AWS_REGION" \
                 --query "RouteTables[?Associations[?RouteTableAssociationId=='$ASSOC_ID']].RouteTableId | [0]" \
                 --output text
         )
 
         SUBNET_ID=$(
-            aws ec2 describe-route-tables \
+            run_aws ec2 describe-route-tables \
                 --region "$AWS_REGION" \
                 --query "RouteTables[?Associations[?RouteTableAssociationId=='$ASSOC_ID']].Associations[?RouteTableAssociationId=='$ASSOC_ID'].SubnetId | [0]" \
                 --output text
@@ -446,7 +446,7 @@ disassociate_route_table() {
     echo ""
     echo "[INFO] Disassociating Route Table..."
 
-    if ! aws ec2 disassociate-route-table \
+    if ! run_aws ec2 disassociate-route-table \
         --region "$AWS_REGION" \
         --association-id "$SELECTED_ASSOC" \
         >/dev/null
@@ -486,7 +486,7 @@ add_route() {
     echo ""
 
     mapfile -t GATEWAYS < <(
-        aws ec2 describe-internet-gateways \
+        run_aws ec2 describe-internet-gateways \
             --region "$AWS_REGION" \
             --query "InternetGateways[].InternetGatewayId" \
             --output text | tr '\t' '\n'
@@ -507,7 +507,7 @@ add_route() {
         GATEWAY_ID="${GATEWAYS[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$GATEWAY_ID" \
@@ -550,7 +550,7 @@ add_route() {
     echo ""
     echo "[INFO] Creating Route..."
 
-    if ! aws ec2 create-route \
+    if ! run_aws ec2 create-route \
         --region "$AWS_REGION" \
         --route-table-id "$SELECTED_RT" \
         --destination-cidr-block "$DESTINATION" \
@@ -586,7 +586,7 @@ delete_route_table() {
     echo ""
 
     mapfile -t ROUTE_TABLES < <(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --query "RouteTables[].RouteTableId" \
             --output text | tr '\t' '\n'
@@ -607,7 +607,7 @@ delete_route_table() {
         RT_ID="${ROUTE_TABLES[$i]}"
 
         NAME=$(
-            aws ec2 describe-tags \
+            run_aws ec2 describe-tags \
                 --region "$AWS_REGION" \
                 --filters \
                     Name=resource-id,Values="$RT_ID" \
@@ -619,7 +619,7 @@ delete_route_table() {
         [ "$NAME" = "None" ] && NAME="-"
 
         VPC_ID=$(
-            aws ec2 describe-route-tables \
+            run_aws ec2 describe-route-tables \
                 --region "$AWS_REGION" \
                 --route-table-ids "$RT_ID" \
                 --query "RouteTables[0].VpcId" \
@@ -627,7 +627,7 @@ delete_route_table() {
         )
 
         MAIN=$(
-            aws ec2 describe-route-tables \
+            run_aws ec2 describe-route-tables \
                 --region "$AWS_REGION" \
                 --route-table-ids "$RT_ID" \
                 --query "RouteTables[0].Associations[0].Main" \
@@ -655,7 +655,7 @@ delete_route_table() {
     SELECTED_RT="${ROUTE_TABLES[$((CHOICE-1))]}"
 
     MAIN=$(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --route-table-ids "$SELECTED_RT" \
             --query "RouteTables[0].Associations[0].Main" \
@@ -670,7 +670,7 @@ delete_route_table() {
     fi
 
     ASSOCIATED_SUBNETS=$(
-        aws ec2 describe-route-tables \
+        run_aws ec2 describe-route-tables \
             --region "$AWS_REGION" \
             --route-table-ids "$SELECTED_RT" \
             --query "length(RouteTables[0].Associations[?Main==\`false\`])" \
@@ -700,7 +700,7 @@ delete_route_table() {
     echo ""
     echo "[INFO] Deleting Route Table..."
 
-    if ! aws ec2 delete-route-table \
+    if ! run_aws ec2 delete-route-table \
         --region "$AWS_REGION" \
         --route-table-id "$SELECTED_RT" \
         >/dev/null
