@@ -1,6 +1,6 @@
 # AWS CLI Manager
 
-A modular, interactive Bash console for managing AWS infrastructure on top of the AWS CLI. It replaces long, flag-heavy `aws` commands with a guided, menu-driven workflow for EC2, S3, IAM, and VPC — while remaining a thin, inspectable wrapper around the official CLI.
+A modular, interactive Bash console for managing AWS infrastructure on top of the AWS CLI. It replaces long, flag-heavy `aws` commands with a guided, menu-driven workflow for EC2, S3, IAM, and VPC — while remaining a thin, inspectable wrapper around the official CLI .
 
 <p align="left">
   <img alt="Shell" src="https://img.shields.io/badge/shell-bash-121011" />
