@@ -13,6 +13,8 @@ source ./EC2/instances.sh
 source ./EC2/create_instance.sh
 source ./EC2/security_groups.sh
 source ./EC2/elastic_ips.sh
+source ./EC2/ebs.sh
+source ./EC2/tags.sh
 
 source ./S3/buckets.sh
 

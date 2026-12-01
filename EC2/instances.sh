@@ -191,6 +191,48 @@ ssh -i "$PEM_FILE" "$SSH_USER@$PUBLIC_IP"
 
 }
 
+ssm_connect() {
+
+    local ping_status
+
+    echo ""
+    echo "===== CONNECT VIA SSM SESSION MANAGER ====="
+    echo ""
+
+    select_instance || return
+
+    ping_status=$(
+        run_aws ssm describe-instance-information \
+            --region "$AWS_REGION" \
+            --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+            --query "InstanceInformationList[0].PingStatus" \
+            --output text
+    )
+
+    if [ "$ping_status" != "Online" ]; then
+        echo ""
+        echo "[ERROR] Instance is not registered with SSM (PingStatus: ${ping_status:-unknown})"
+        echo "[INFO] The instance needs an IAM role with AmazonSSMManagedInstanceCore"
+        echo "        and the SSM agent running."
+        return
+    fi
+
+    if ! command -v session-manager-plugin >/dev/null 2>&1; then
+        echo ""
+        echo "[ERROR] session-manager-plugin is not installed locally"
+        echo "[INFO] Install the AWS Session Manager plugin, then try again."
+        return
+    fi
+
+    echo ""
+    echo "[INFO] Opening session on $INSTANCE_ID ..."
+    echo ""
+
+    run_aws ssm start-session \
+        --region "$AWS_REGION" \
+        --target "$INSTANCE_ID"
+}
+
 reboot_instance() {
 
     echo ""

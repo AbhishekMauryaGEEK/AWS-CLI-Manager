@@ -92,6 +92,30 @@ do
     echo "19. Disassociate Elastic IP"
     echo "20. Release Elastic IP"
     echo ""
+    echo "------------------------------------------"
+    echo "EBS"
+    echo "------------------------------------------"
+    echo "21. List Volumes"
+    echo "22. Create Volume"
+    echo "23. Attach Volume"
+    echo "24. Detach Volume"
+    echo "25. Delete Volume"
+    echo "26. List Snapshots"
+    echo "27. Create Snapshot"
+    echo "28. Delete Snapshot"
+    echo ""
+    echo "------------------------------------------"
+    echo "TAGS"
+    echo "------------------------------------------"
+    echo "29. List Tags"
+    echo "30. Add Tag"
+    echo "31. Remove Tag"
+    echo ""
+    echo "------------------------------------------"
+    echo "SESSION MANAGER"
+    echo "------------------------------------------"
+    echo "32. Connect via SSM"
+    echo ""
 
     echo "0. Exit"
     echo ""
@@ -124,6 +148,24 @@ do
         18) associate_elastic_ip ;;
         19) disassociate_elastic_ip ;;
         20) release_elastic_ip ;;
+
+        # EBS
+        21) list_volumes ;;
+        22) create_volume ;;
+        23) attach_volume ;;
+        24) detach_volume ;;
+        25) delete_volume ;;
+        26) list_snapshots ;;
+        27) create_snapshot ;;
+        28) delete_snapshot ;;
+
+        # Tags
+        29) list_tags ;;
+        30) add_tag ;;
+        31) remove_tag ;;
+
+        # Session Manager
+        32) ssm_connect ;;
 
         0) break ;;
 

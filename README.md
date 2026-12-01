@@ -105,10 +105,12 @@ AWS-CLI-Manager/
 │   └── session.sh              # Login / logout / session load / session validation
 ├── EC2/
 │   ├── create_instance.sh      # Guided instance creation (type, distro, AMI, key pair, SG)
+│   ├── ebs.sh                  # EBS volumes and snapshots
 │   ├── elastic_ips.sh          # Elastic IP allocate / associate / disassociate / release
-│   ├── instances.sh            # List / details / start / stop / reboot / terminate / SSH
+│   ├── instances.sh            # List / details / start / stop / reboot / terminate / SSH / SSM
 │   ├── keypairs.sh             # Key pair creation and listing
-│   └── security_groups.sh      # Security group rules and lifecycle
+│   ├── security_groups.sh      # Security group rules and lifecycle
+│   └── tags.sh                 # Tag listing and editing for EC2 resources
 ├── S3/
 │   └── buckets.sh              # Bucket and object operations
 ├── IAM/
@@ -133,6 +135,7 @@ AWS-CLI-Manager/
 | AWS CLI v2 | The tool detects it and can install it on Linux/macOS if missing. |
 | `jq` | Used to parse STS identity output during session handling. |
 | `ssh` | Required for the EC2 "SSH Into Instance" feature. |
+| `session-manager-plugin` | Optional, required only for "Connect via SSM" (instances also need an SSM-enabled IAM role). |
 | `curl`, `unzip` | Used during AWS CLI installation on Linux. |
 | AWS account | An account with credentials (access key ID / secret access key) and appropriate IAM permissions. |
 
@@ -246,7 +249,7 @@ Authentication and session state are handled by the `Core` layer (`Core/auth.sh`
 
 | Service | Scope |
 |---------|-------|
-| EC2 | Instance lifecycle, instance details, SSH access, key pair, security group, and Elastic IP management. |
+| EC2 | Instance lifecycle, instance details, SSH/SSM access, key pair, security group, Elastic IP, EBS volume and snapshot, and tag management. |
 | S3 | Bucket lifecycle and object upload, download, listing, and deletion. |
 | IAM | Users, access keys, groups, group membership, and managed policy attachment. |
 | VPC | VPCs, subnets, internet gateways, and route tables. |
@@ -260,10 +263,13 @@ Authentication and session state are handled by the `Core` layer (`Core/auth.sh`
 | Category | Operations |
 |----------|-----------|
 | Instances | Create, List, Details, Start, Stop, Reboot, Terminate |
-| Access | SSH Into Instance |
+| Access | SSH Into Instance, Connect via SSM Session Manager |
 | Key Pairs | Create Key Pair, List Key Pairs |
 | Security Groups | List, Create, Add Inbound Rule, Remove Inbound Rule, Delete |
 | Elastic IPs | List, Allocate, Associate, Disassociate, Release |
+| EBS Volumes | List, Create, Attach, Detach, Delete |
+| EBS Snapshots | List, Create, Delete |
+| Tags | List, Add, Remove on instances, volumes, security groups, subnets, and VPCs |
 
 Instance creation is guided: it supports `t2.micro` and `t3.micro` types, resolves the latest AMI for the chosen distribution at launch time (Amazon Linux 2023, Ubuntu 24.04 LTS, Ubuntu 22.04 LTS, Debian 12), uses the account's default VPC, and creates or reuses a security group named `ec2-manager-sg`.
 
@@ -340,6 +346,30 @@ ELASTIC IPs
 18. Associate Elastic IP
 19. Disassociate Elastic IP
 20. Release Elastic IP
+
+------------------------------------------
+EBS
+------------------------------------------
+21. List Volumes
+22. Create Volume
+23. Attach Volume
+24. Detach Volume
+25. Delete Volume
+26. List Snapshots
+27. Create Snapshot
+28. Delete Snapshot
+
+------------------------------------------
+TAGS
+------------------------------------------
+29. List Tags
+30. Add Tag
+31. Remove Tag
+
+------------------------------------------
+SESSION MANAGER
+------------------------------------------
+32. Connect via SSM
 
 0. Exit
 ```
