@@ -101,11 +101,14 @@ AWS-CLI-Manager/
 │   ├── install.sh              # AWS CLI detection and installation (Linux, macOS)
 │   ├── auth.sh                 # Credential verification (aws sts get-caller-identity)
 │   ├── regions.sh              # Region selection
+│   ├── select.sh               # Shared numbered picker used by every module
 │   └── session.sh              # Login / logout / session load / session validation
 ├── EC2/
 │   ├── create_instance.sh      # Guided instance creation (type, distro, AMI, key pair, SG)
+│   ├── elastic_ips.sh          # Elastic IP allocate / associate / disassociate / release
 │   ├── instances.sh            # List / details / start / stop / reboot / terminate / SSH
-│   └── keypairs.sh             # Key pair creation and listing
+│   ├── keypairs.sh             # Key pair creation and listing
+│   └── security_groups.sh      # Security group rules and lifecycle
 ├── S3/
 │   └── buckets.sh              # Bucket and object operations
 ├── IAM/
@@ -243,7 +246,7 @@ Authentication and session state are handled by the `Core` layer (`Core/auth.sh`
 
 | Service | Scope |
 |---------|-------|
-| EC2 | Instance lifecycle, instance details, SSH access, and key pair management. |
+| EC2 | Instance lifecycle, instance details, SSH access, key pair, security group, and Elastic IP management. |
 | S3 | Bucket lifecycle and object upload, download, listing, and deletion. |
 | IAM | Users, access keys, groups, group membership, and managed policy attachment. |
 | VPC | VPCs, subnets, internet gateways, and route tables. |
@@ -259,6 +262,8 @@ Authentication and session state are handled by the `Core` layer (`Core/auth.sh`
 | Instances | Create, List, Details, Start, Stop, Reboot, Terminate |
 | Access | SSH Into Instance |
 | Key Pairs | Create Key Pair, List Key Pairs |
+| Security Groups | List, Create, Add Inbound Rule, Remove Inbound Rule, Delete |
+| Elastic IPs | List, Allocate, Associate, Disassociate, Release |
 
 Instance creation is guided: it supports `t2.micro` and `t3.micro` types, resolves the latest AMI for the chosen distribution at launch time (Amazon Linux 2023, Ubuntu 24.04 LTS, Ubuntu 22.04 LTS, Debian 12), uses the account's default VPC, and creates or reuses a security group named `ec2-manager-sg`.
 
@@ -317,6 +322,24 @@ KEY PAIRS
 SETTINGS
 ------------------------------------------
 10. SSH Into Instance
+
+------------------------------------------
+SECURITY GROUPS
+------------------------------------------
+11. List Security Groups
+12. Create Security Group
+13. Add Inbound Rule
+14. Remove Inbound Rule
+15. Delete Security Group
+
+------------------------------------------
+ELASTIC IPs
+------------------------------------------
+16. List Elastic IPs
+17. Allocate Elastic IP
+18. Associate Elastic IP
+19. Disassociate Elastic IP
+20. Release Elastic IP
 
 0. Exit
 ```

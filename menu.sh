@@ -74,6 +74,24 @@ do
     echo "------------------------------------------"
     echo "10. SSH Into Instance"
     echo ""
+    echo "------------------------------------------"
+    echo "SECURITY GROUPS"
+    echo "------------------------------------------"
+    echo "11. List Security Groups"
+    echo "12. Create Security Group"
+    echo "13. Add Inbound Rule"
+    echo "14. Remove Inbound Rule"
+    echo "15. Delete Security Group"
+    echo ""
+    echo "------------------------------------------"
+    echo "ELASTIC IPs"
+    echo "------------------------------------------"
+    echo "16. List Elastic IPs"
+    echo "17. Allocate Elastic IP"
+    echo "18. Associate Elastic IP"
+    echo "19. Disassociate Elastic IP"
+    echo "20. Release Elastic IP"
+    echo ""
 
     echo "0. Exit"
     echo ""
@@ -92,6 +110,20 @@ do
         8) create_keypair ;;
         9) list_keypairs ;;
         10) ssh_instance ;;
+
+        # Security Groups
+        11) list_security_groups ;;
+        12) create_security_group ;;
+        13) authorize_ingress ;;
+        14) revoke_ingress ;;
+        15) delete_security_group ;;
+
+        # Elastic IPs
+        16) list_elastic_ips ;;
+        17) allocate_elastic_ip ;;
+        18) associate_elastic_ip ;;
+        19) disassociate_elastic_ip ;;
+        20) release_elastic_ip ;;
 
         0) break ;;
 
