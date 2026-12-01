@@ -2,45 +2,17 @@
 
 select_user() {
 
-    mapfile -t USERS < <(
-        aws iam list-users \
-        --query 'Users[].UserName' \
-        --output text | tr '\t' '\n'
+    local -a users=()
+
+    mapfile -t users < <(
+        run_aws iam list-users \
+            --query 'Users[].UserName' \
+            --output text | tr '\t' '\n'
     )
 
-    if [ ${#USERS[@]} -eq 0 ]; then
-        echo ""
-        echo "[INFO] No users found"
-        return 1
-    fi
+    select_from_list "Choose User" users || return 1
 
-    echo ""
-    echo "================================="
-    echo "        AVAILABLE USERS"
-    echo "================================="
-    echo ""
-
-    for i in "${!USERS[@]}"
-    do
-        echo "$((i+1))). ${USERS[$i]}"
-    done
-
-    echo ""
-
-    read -r -p "Choose User: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#USERS[@]}" ]
-    then
-        echo "[ERROR] Invalid choice"
-        return 1
-    fi
-
-    SELECTED_USER="${USERS[$((CHOICE-1))]}"
-
-    echo ""
-    echo "[INFO] Selected: $SELECTED_USER"
+    SELECTED_USER="$SELECTED_ITEM"
 
     return 0
 }
@@ -51,7 +23,7 @@ create_user() {
 
     read -r -p "User Name: " USER_NAME
 
-    if aws iam create-user \
+    if run_aws iam create-user \
         --user-name "$USER_NAME" >/dev/null 2>&1
     then
         echo ""
@@ -69,7 +41,7 @@ create_user() {
 list_users() {
 
     mapfile -t USERS < <(
-        aws iam list-users \
+        run_aws iam list-users \
         --query 'Users[].UserName' \
         --output text | tr '\t' '\n'
     )
@@ -108,7 +80,7 @@ delete_user() {
         return
     fi
 
-    if aws iam delete-user \
+    if run_aws iam delete-user \
         --user-name "$SELECTED_USER"
     then
         echo ""
@@ -130,7 +102,7 @@ create_access_key() {
     echo ""
 
     ACCESS_KEY_OUTPUT=$(
-        aws iam create-access-key \
+        run_aws iam create-access-key \
             --user-name "$SELECTED_USER" \
             --query 'AccessKey.[AccessKeyId,SecretAccessKey]' \
             --output text
@@ -167,7 +139,7 @@ list_access_keys() {
     echo "================================="
     echo ""
 
-    aws iam list-access-keys \
+    run_aws iam list-access-keys \
         --user-name "$SELECTED_USER" \
         --query 'AccessKeyMetadata[].AccessKeyId' \
         --output text | tr '\t' '\n'
@@ -175,35 +147,20 @@ list_access_keys() {
 
 select_access_key() {
 
-    mapfile -t ACCESS_KEYS < <(
-        aws iam list-access-keys \
+    local -a keys=()
+
+    mapfile -t keys < <(
+        run_aws iam list-access-keys \
             --user-name "$SELECTED_USER" \
             --query 'AccessKeyMetadata[].AccessKeyId' \
             --output text | tr '\t' '\n'
     )
 
-    if [ ${#ACCESS_KEYS[@]} -eq 0 ]; then
-        echo ""
-        echo "[INFO] No access keys found"
-        return 1
-    fi
+    select_from_list "Choose Key" keys || return 1
 
-    echo ""
-    echo "================================="
-    echo "       ACCESS KEYS"
-    echo "================================="
-    echo ""
+    SELECTED_KEY="$SELECTED_ITEM"
 
-    for i in "${!ACCESS_KEYS[@]}"
-    do
-        echo "$((i+1))). ${ACCESS_KEYS[$i]}"
-    done
-
-    echo ""
-
-    read -r -p "Choose Key: " CHOICE
-
-    SELECTED_KEY="${ACCESS_KEYS[$((CHOICE-1))]}"
+    return 0
 }
 
 delete_access_key() {
@@ -221,7 +178,7 @@ delete_access_key() {
         return
     fi
 
-    if aws iam delete-access-key \
+    if run_aws iam delete-access-key \
         --user-name "$SELECTED_USER" \
         --access-key-id "$SELECTED_KEY"
     then
@@ -235,45 +192,17 @@ delete_access_key() {
 
 select_group() {
 
-    mapfile -t IAM_GROUPS < <(
-        aws iam list-groups \
+    local -a groups=()
+
+    mapfile -t groups < <(
+        run_aws iam list-groups \
             --query 'Groups[].GroupName' \
             --output text | tr '\t' '\n'
     )
 
-    if [ ${#IAM_GROUPS[@]} -eq 0 ]; then
-        echo ""
-        echo "[INFO] No groups found"
-        return 1
-    fi
+    select_from_list "Choose Group" groups || return 1
 
-    echo ""
-    echo "================================="
-    echo "      AVAILABLE IAM_GROUPS"
-    echo "================================="
-    echo ""
-
-    for i in "${!IAM_GROUPS[@]}"
-    do
-        echo "$((i+1))). ${IAM_GROUPS[$i]}"
-    done
-
-    echo ""
-
-    read -r -p "Choose Group: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#IAM_GROUPS[@]}" ]
-    then
-        echo "[ERROR] Invalid choice"
-        return 1
-    fi
-
-    SELECTED_GROUP="${IAM_GROUPS[$((CHOICE-1))]}"
-
-    echo ""
-    echo "[INFO] Selected: $SELECTED_GROUP"
+    SELECTED_GROUP="$SELECTED_ITEM"
 
     return 0
 }
@@ -284,7 +213,7 @@ create_group() {
 
     read -r -p "Group Name: " GROUP_NAME
 
-    if aws iam create-group \
+    if run_aws iam create-group \
         --group-name "$GROUP_NAME" >/dev/null 2>&1
     then
         echo ""
@@ -302,7 +231,7 @@ create_group() {
 list_groups() {
 
     mapfile -t IAM_GROUPS < <(
-        aws iam list-groups \
+        run_aws iam list-groups \
             --query 'Groups[].GroupName' \
             --output text | tr '\t' '\n'
     )
@@ -341,7 +270,7 @@ delete_group() {
         return
     fi
 
-    if aws iam delete-group \
+    if run_aws iam delete-group \
         --group-name "$SELECTED_GROUP"
     then
         echo ""
@@ -361,7 +290,7 @@ add_user_to_group() {
     select_user || return
     select_group || return
 
-    if aws iam add-user-to-group \
+    if run_aws iam add-user-to-group \
         --user-name "$SELECTED_USER" \
         --group-name "$SELECTED_GROUP"
     then
@@ -383,7 +312,7 @@ remove_user_from_group() {
     select_user || return
     select_group || return
 
-    if aws iam remove-user-from-group \
+    if run_aws iam remove-user-from-group \
         --user-name "$SELECTED_USER" \
         --group-name "$SELECTED_GROUP"
     then
@@ -508,7 +437,7 @@ attach_policy() {
 
     for i in "${!SELECTED_POLICY_ARNS[@]}"
     do
-        if aws iam attach-group-policy \
+        if run_aws iam attach-group-policy \
             --group-name "$SELECTED_GROUP" \
             --policy-arn "${SELECTED_POLICY_ARNS[$i]}"
         then
@@ -529,7 +458,7 @@ list_policies() {
     select_group || return
 
     mapfile -t ATTACHED_POLICIES < <(
-        aws iam list-attached-group-policies \
+        run_aws iam list-attached-group-policies \
             --group-name "$SELECTED_GROUP" \
             --query 'AttachedPolicies[].PolicyName' \
             --output text | tr '\t' '\n'
@@ -562,14 +491,14 @@ detach_policy() {
     select_group || return
 
     mapfile -t POLICY_NAMES < <(
-        aws iam list-attached-group-policies \
+        run_aws iam list-attached-group-policies \
             --group-name "$SELECTED_GROUP" \
             --query 'AttachedPolicies[].PolicyName' \
             --output text | tr '\t' '\n'
     )
 
     mapfile -t POLICY_ARNS < <(
-        aws iam list-attached-group-policies \
+        run_aws iam list-attached-group-policies \
             --group-name "$SELECTED_GROUP" \
             --query 'AttachedPolicies[].PolicyArn' \
             --output text | tr '\t' '\n'
@@ -618,7 +547,7 @@ detach_policy() {
 
         INDEX=$((CHOICE-1))
 
-        if aws iam detach-group-policy \
+        if run_aws iam detach-group-policy \
             --group-name "$SELECTED_GROUP" \
             --policy-arn "${POLICY_ARNS[$INDEX]}"
         then

@@ -2,90 +2,48 @@
 
 select_bucket() {
 
-    mapfile -t BUCKETS < <(
-        aws s3api list-buckets \
-        --query 'Buckets[].Name' \
-        --output text | tr '\t' '\n'
+    local -a buckets=()
+
+    mapfile -t buckets < <(
+        run_aws s3api list-buckets \
+            --query 'Buckets[].Name' \
+            --output text | tr '\t' '\n'
     )
 
-    if [ ${#BUCKETS[@]} -eq 0 ]; then
-        echo ""
-        echo "[INFO] No buckets found"
-        return 1
-    fi
+    select_from_list "Choose Bucket" buckets || return 1
 
-    echo ""
-    echo "================================="
-    echo "      AVAILABLE BUCKETS"
-    echo "================================="
-    echo ""
-
-    for i in "${!BUCKETS[@]}"
-    do
-        echo "$((i+1))). ${BUCKETS[$i]}"
-    done
-
-    echo ""
-
-    read -r -p "Choose Bucket: " CHOICE
-
-    if ! [[ "$CHOICE" =~ ^[0-9]+$ ]] ||
-       [ "$CHOICE" -lt 1 ] ||
-       [ "$CHOICE" -gt "${#BUCKETS[@]}" ]
-    then
-       echo "[ERROR] Invalid choice"
-       return 1
-    fi
-
-    SELECTED_BUCKET="${BUCKETS[$((CHOICE-1))]}"
-
-    echo ""
-    echo "[INFO] Selected: $SELECTED_BUCKET"
+    SELECTED_BUCKET="$SELECTED_ITEM"
 
     return 0
 }
 
 list_bucket_objects() {
 
-    if ! aws s3 ls "s3://$SELECTED_BUCKET" | grep -q .
+        if ! run_aws s3 ls "s3://$SELECTED_BUCKET" | grep -q .
     then
         echo "[INFO] Bucket is empty"
         return 1
     fi
 
-    aws s3 ls "s3://$SELECTED_BUCKET"
+    run_aws s3 ls "s3://$SELECTED_BUCKET"
 }
 
 select_object() {
 
-    mapfile -t OBJECTS < <(
-        aws s3api list-objects-v2 \
-        --bucket "$SELECTED_BUCKET" \
-        --query 'Contents[].Key' \
-        --output text
+    local -a objects=()
+
+    mapfile -t objects < <(
+        run_aws s3api list-objects-v2 \
+            --bucket "$SELECTED_BUCKET" \
+            --query 'Contents[].Key' \
+            --output text | tr '\t' '\n'
     )
 
-    if [ ${#OBJECTS[@]} -eq 0 ]; then
-        echo "[INFO] Bucket is empty"
-        return 1
-    fi
+    select_from_list "Choose Object" objects || return 1
 
-    echo ""
-    echo "================================="
-    echo "      OBJECTS IN BUCKET"
-    echo "================================="
-    echo ""
+    SELECTED_OBJECT="$SELECTED_ITEM"
 
-    for i in "${!OBJECTS[@]}"
-    do
-        echo "$((i+1))). ${OBJECTS[$i]}"
-    done
-
-    echo ""
-
-    read -r -p "Choose Object: " CHOICE
-
-    SELECTED_OBJECT="${OBJECTS[$((CHOICE-1))]}"
+    return 0
 }
 
 create_bucket() {
@@ -99,7 +57,7 @@ create_bucket() {
     echo ""
     echo "[INFO] Creating bucket: $BUCKET_NAME"
 
-    if aws s3api create-bucket \
+    if run_aws s3api create-bucket \
         --bucket "$BUCKET_NAME" \
         --region "$AWS_REGION" >/dev/null 2>&1
     then
@@ -124,7 +82,7 @@ list_buckets() {
     echo "================================="
     echo ""
 
-    aws s3 ls
+    run_aws s3 ls
 
     echo ""
     echo "Region: $AWS_REGION"
@@ -145,7 +103,7 @@ delete_bucket() {
         return
     fi
 
-    if aws s3 rb "s3://$SELECTED_BUCKET"
+    if run_aws s3 rb "s3://$SELECTED_BUCKET"
     then
        echo ""
        echo "================================="
@@ -172,7 +130,7 @@ upload_file() {
       echo "[ERROR] File not found"
       return 1
     fi
-    if aws s3 cp "$FILE_PATH" "s3://$SELECTED_BUCKET/"
+    if run_aws s3 cp "$FILE_PATH" "s3://$SELECTED_BUCKET/"
     then
         echo ""
         echo "================================="
@@ -208,7 +166,7 @@ download_file() {
     fi
     read -r -p "Download Path: " DOWNLOAD_PATH
 
-    if aws s3 cp \
+    if run_aws s3 cp \
         "s3://$SELECTED_BUCKET/$OBJECT_KEY" \
         "$DOWNLOAD_PATH"
     then
@@ -248,6 +206,6 @@ delete_object() {
 
     [[ "$CONFIRM" != "y" ]] && return
 
-    aws s3 rm \
+    run_aws s3 rm \
       "s3://$SELECTED_BUCKET/$SELECTED_OBJECT"
 }

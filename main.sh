@@ -2,6 +2,7 @@
 
 source ./Core/config.sh
 source ./Core/aws.sh
+source ./Core/select.sh
 source ./Core/install.sh
 source ./Core/auth.sh
 source ./Core/regions.sh

@@ -7,7 +7,7 @@ list_instances() {
 
     echo ""
 
-    aws ec2 describe-instances \
+    run_aws ec2 describe-instances \
         --region "$AWS_REGION" \
         --query 'Reservations[].Instances[].[
             InstanceId,
@@ -27,7 +27,7 @@ list_instances_numbered() {
     echo ""
 
     output=$(
-        aws ec2 describe-instances \
+        run_aws ec2 describe-instances \
             --region "$AWS_REGION" \
             --query 'Reservations[].Instances[].[
                 InstanceId,
@@ -91,7 +91,7 @@ start_instance() {
 
     select_instance || return
 
-    aws ec2 start-instances \
+    run_aws ec2 start-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID"
 
@@ -103,7 +103,7 @@ stop_instance() {
 
     select_instance || return
 
-    aws ec2 stop-instances \
+    run_aws ec2 stop-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID"
 
@@ -123,7 +123,7 @@ terminate_instance() {
 
     [[ "$confirm" != "DELETE" ]] && return
 
-    aws ec2 terminate-instances \
+    run_aws ec2 terminate-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID"
 
@@ -141,7 +141,7 @@ echo ""
 select_instance || return
 
 PUBLIC_IP=$(
-    aws ec2 describe-instances \
+    run_aws ec2 describe-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID" \
         --query "Reservations[0].Instances[0].PublicIpAddress" \
@@ -204,7 +204,7 @@ reboot_instance() {
 
     [[ "$CONFIRM" != "y" ]] && return
 
-    aws ec2 reboot-instances \
+    run_aws ec2 reboot-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID"
 
@@ -222,7 +222,7 @@ instance_details() {
 
     echo ""
 
-    aws ec2 describe-instances \
+    run_aws ec2 describe-instances \
         --region "$AWS_REGION" \
         --instance-ids "$INSTANCE_ID" \
         --query '

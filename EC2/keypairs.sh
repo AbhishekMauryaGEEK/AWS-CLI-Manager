@@ -15,7 +15,7 @@ create_keypair() {
         return
     fi
 
-    aws ec2 create-key-pair \
+    run_aws ec2 create-key-pair \
         --region "$AWS_REGION" \
         --key-name "$KEY_NAME" \
         --query 'KeyMaterial' \
@@ -32,7 +32,7 @@ list_keypairs() {
 
     echo ""
 
-    aws ec2 describe-key-pairs \
+    run_aws ec2 describe-key-pairs \
         --region "$AWS_REGION" \
         --query 'KeyPairs[*].[KeyName]' \
         --output table
