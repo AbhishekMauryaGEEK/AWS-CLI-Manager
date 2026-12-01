@@ -10,7 +10,7 @@ select_bucket() {
             --output text | tr '\t' '\n'
     )
 
-    select_from_list "Choose Bucket" buckets || return 1
+    select_from_list "Choose Bucket" "${buckets[@]}" || return 1
 
     SELECTED_BUCKET="$SELECTED_ITEM"
 
@@ -39,7 +39,7 @@ select_object() {
             --output text | tr '\t' '\n'
     )
 
-    select_from_list "Choose Object" objects || return 1
+    select_from_list "Choose Object" "${objects[@]}" || return 1
 
     SELECTED_OBJECT="$SELECTED_ITEM"
 

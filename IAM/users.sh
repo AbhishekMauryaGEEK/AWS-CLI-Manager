@@ -10,7 +10,7 @@ select_user() {
             --output text | tr '\t' '\n'
     )
 
-    select_from_list "Choose User" users || return 1
+    select_from_list "Choose User" "${users[@]}" || return 1
 
     SELECTED_USER="$SELECTED_ITEM"
 
@@ -156,7 +156,7 @@ select_access_key() {
             --output text | tr '\t' '\n'
     )
 
-    select_from_list "Choose Key" keys || return 1
+    select_from_list "Choose Key" "${keys[@]}" || return 1
 
     SELECTED_KEY="$SELECTED_ITEM"
 
@@ -200,7 +200,7 @@ select_group() {
             --output text | tr '\t' '\n'
     )
 
-    select_from_list "Choose Group" groups || return 1
+    select_from_list "Choose Group" "${groups[@]}" || return 1
 
     SELECTED_GROUP="$SELECTED_ITEM"
 
